@@ -1,6 +1,6 @@
 [package]
 name = "audio-output"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 license = "MIT"
 description = "YaJarvis plugin: choose where sound goes — station speaker, 3.5 mm external speakers, or both"
