@@ -1,0 +1,18 @@
+[package]
+name = "audio-output"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+description = "YaJarvis plugin: choose where sound goes — station speaker, 3.5 mm external speakers, or both"
+
+[dependencies]
+jarvis-plugin-sdk = { git = "https://github.com/newfpv/YaJarvis", package = "jarvis-plugin-sdk", features = ["process"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "macros", "sync", "time"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
