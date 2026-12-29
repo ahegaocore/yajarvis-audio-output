@@ -259,6 +259,39 @@ impl AudioOutput {
     }
 }
 
+/// Виджет главной страницы панели (YaJarvis 0.11.9+): текущий режим
+/// и кнопки переключения. Рисует панель, плагин отдаёт описание.
+fn widget_view(mode: Mode) -> Value {
+    let item = |label: &str, action: &str, m: Mode| {
+        json!({"label": label, "action": action, "primary": mode == m})
+    };
+    json!({
+        "title": "Вывод звука",
+        "subtitle": format!("Сейчас: {}", mode.label()),
+        "badge": mode.code(),
+        "accent": "acc",
+        "blocks": [
+            {"type": "stat", "value": mode.label(), "label": "куда идёт звук"},
+            {"type": "actions", "items": [
+                item("Автоматически", "mode-auto", Mode::Auto),
+                item("Только станция", "mode-station", Mode::Station),
+                item("Только внешние", "mode-external", Mode::External),
+                item("Оба выхода", "mode-both", Mode::Both),
+            ]},
+        ],
+    })
+}
+
+fn widget_action_mode(action: &str) -> Option<Mode> {
+    match action {
+        "mode-auto" => Some(Mode::Auto),
+        "mode-station" => Some(Mode::Station),
+        "mode-external" => Some(Mode::External),
+        "mode-both" => Some(Mode::Both),
+        _ => None,
+    }
+}
+
 impl Plugin for AudioOutput {
     fn tools(&self) -> Vec<Value> {
         vec![json!({
@@ -334,6 +367,25 @@ impl Plugin for AudioOutput {
                     match Mode::parse(mode) {
                         Some(m) => me.set_mode(m, true).map(|msg| json!(msg)),
                         None => Err(format!("Неизвестный режим: {mode}")),
+                    }
+                }
+                "panel.widget.render" => {
+                    let mode = me.shared.read().map(|s| s.mode).unwrap_or(Mode::Auto);
+                    Ok(widget_view(mode))
+                }
+                "panel.widget.action" => {
+                    let action = params["action"].as_str().unwrap_or("");
+                    match widget_action_mode(action) {
+                        Some(mode) => {
+                            let message = match me.set_mode(mode, true) {
+                                Ok(msg) => msg,
+                                Err(e) => e,
+                            };
+                            let mut view = widget_view(mode);
+                            view["message"] = json!(message.chars().take(200).collect::<String>());
+                            Ok(view)
+                        }
+                        None => Ok(json!({"message": "Неизвестное действие виджета."})),
                     }
                 }
                 "panel.action" => {
@@ -440,6 +492,21 @@ mod tests {
         );
         assert_eq!(phrase_mode("включи музыку"), None);
         assert!(is_status_phrase("куда идет звук"));
+    }
+
+    #[test]
+    fn widget_view_and_actions() {
+        let view = widget_view(Mode::Both);
+        assert_eq!(view["title"], "Вывод звука");
+        assert_eq!(view["badge"], "both");
+        let items = view["blocks"][1]["items"].as_array().unwrap();
+        assert_eq!(items.len(), 4);
+        // Текущий режим подсвечен primary, остальные нет.
+        assert_eq!(items[3]["primary"], true);
+        assert_eq!(items[0]["primary"], false);
+        assert_eq!(widget_action_mode("mode-station"), Some(Mode::Station));
+        assert_eq!(widget_action_mode("mode-external"), Some(Mode::External));
+        assert_eq!(widget_action_mode("bogus"), None);
     }
 
     #[test]
