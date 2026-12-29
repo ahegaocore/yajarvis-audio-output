@@ -55,6 +55,14 @@ impl Mode {
             Mode::Both => "оба выхода",
         }
     }
+    fn badge(self) -> &'static str {
+        match self {
+            Mode::Auto => "авто",
+            Mode::Station => "станция",
+            Mode::External => "внешние",
+            Mode::Both => "оба",
+        }
+    }
     fn code(self) -> &'static str {
         match self {
             Mode::Auto => "auto",
@@ -268,7 +276,7 @@ fn widget_view(mode: Mode) -> Value {
     json!({
         "title": "Вывод звука",
         "subtitle": format!("Сейчас: {}", mode.label()),
-        "badge": mode.code(),
+        "badge": mode.badge(),
         "accent": "acc",
         "blocks": [
             {"type": "stat", "value": mode.label(), "label": "куда идёт звук"},
@@ -498,7 +506,7 @@ mod tests {
     fn widget_view_and_actions() {
         let view = widget_view(Mode::Both);
         assert_eq!(view["title"], "Вывод звука");
-        assert_eq!(view["badge"], "both");
+        assert_eq!(view["badge"], "оба");
         let items = view["blocks"][1]["items"].as_array().unwrap();
         assert_eq!(items.len(), 4);
         // Текущий режим подсвечен primary, остальные нет.
